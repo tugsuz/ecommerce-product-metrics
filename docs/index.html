@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product metrics for an online shop, in SQL</title>
+<meta name="description" content="Sessions, a purchase funnel, retention cohorts and an A/A test on 2.8 million shop events, in SQL on DuckDB and BigQuery.">
+<link rel="stylesheet" href="style.css">
+<style>.fbar{fill:var(--s1)}.lab2{fill:var(--ink);font-size:14px}.ref{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}.tile{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}.tile b{display:block;font-size:30px;line-height:1.15}.tile span{font-size:13.5px;color:var(--ink2)}
+.scale{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin:6px 0}.scale i{display:inline-block;width:150px;height:10px;border-radius:3px;background:linear-gradient(90deg,#cde2fb,#9ac4f6,#5ba0ee,#257de0,#1757ac,#0f3a75)}</style></head><body><main>
+<p class="by">Mehmet Tugsuz · Retailrocket events, May to September 2015</p>
+<h1>Product metrics for an online shop, in SQL</h1>
+<p class="lede">2.8 million raw events from a real shop, turned into the tables a product team reads every week: sessions, a purchase funnel, retention cohorts and a check of the experiment setup.</p>
+<div class="links"><a href="https://datastudio.google.com/reporting/99fad1d3-2726-4dc1-9d05-0afa8c49a474">Live dashboard</a><a href="https://github.com/tugsuz/ecommerce-product-metrics">Code and SQL</a></div>
+<div class="tiles">
+<div class="tile"><b>1.76M</b><span>sessions built from raw events with a 30-minute rule</span></div>
+<div class="tile"><b>2.0%</b><span>of sessions add something to the cart</span></div>
+<div class="tile"><b>0.60%</b><span>of sessions end in a purchase</span></div>
+<div class="tile"><b>4.4% → 1.3%</b><span>smallest detectable lift, before and after capping</span></div>
+</div>
+
+<h2>1. Where sessions are lost</h2>
+<div class="card"><h3>The session funnel</h3><p class="sub">Share of all sessions that reach each step, and the number of sessions.</p><div id="fn"></div></div>
+<p>Almost every session views a product. The drop is at the cart: only 2.0% of sessions add anything. Once something is in the cart, 29% of those sessions buy. A strict funnel, where a purchase must follow a cart event in the same session, misses 27 percent of the sessions that buy.</p>
+
+<h2>2. Who comes back</h2>
+<div class="card" id="c1">
+<h3>Retention cohorts, filling in week by week</h3>
+<p class="sub">Each row is the visitors who first came in one week and did not buy then. Each cell is the share of them active again a given number of weeks later.</p>
+<p class="head" id="c1h"></p>
+<div class="two" style="grid-template-columns:1.2fr 1fr"><div><p class="ct">By cohort</p><div id="c1a"></div><div class="scale">0%<i></i>5% or more</div></div><div><p class="ct">Average over the cohorts seen so far</p><div id="c1b"></div></div></div>
+</div>
+<p>About 3 percent of new visitors return the week after their first visit and under 1 percent after a month. Visitors who buy in their first week return at more than three times that rate (11 percent after one week). Most of the shop's traffic in any week is new.</p>
+
+<h2>3. What can a test on this traffic detect?</h2>
+<div class="card" id="c2">
+<h3>Capping heavy users</h3>
+<p class="sub">An A/A test on 287,442 visitors over four weeks. Metric: product views per visitor. Views above the cap count as the cap. The smallest detectable lift is at 80% power and a 5% level.</p>
+<div class="two even"><div id="c2a"></div><div class="bigwrap"><p id="c2t" style="font-size:16px;color:var(--ink)"></p><div class="big" id="c2r" style="font-size:68px"></div><p>smallest detectable lift</p><p id="c2c" style="min-height:3em"></p></div></div>
+</div>
+<p>A few visitors make hundreds of views, and they carry most of the variance: the top 0.1 percent of visitors make 6.4 percent of all views. Capping at the 99.9 percent quantile (33 views) cuts the smallest detectable lift from 4.4% to 1.3%. A tighter cap detects still smaller lifts, but it also measures less of what visitors do, so the cap is a choice about the metric and should be fixed before the test. Adjusting for each visitor's views in the four weeks before (CUPED) removes 23 percent of the variance for returning visitors, but only 6 percent overall, because most visitors are new.</p>
+
+<h2>How it is built</h2>
+<ul>
+<li>Six SQL files with window functions build the tables: sessions, funnel, weekly metrics, retention cohorts and the experiment units.</li>
+<li>The same SQL runs in DuckDB and in BigQuery, with identical row counts. The <a href="https://datastudio.google.com/reporting/99fad1d3-2726-4dc1-9d05-0afa8c49a474">dashboard</a> reads the BigQuery tables.</li>
+<li>In 2,000 random A/A splits the test rejects at close to its 5 percent level, so the test itself can be trusted.</li>
+</ul>
+<p>The <a href="https://github.com/tugsuz/ecommerce-product-metrics">repository</a> has the SQL, the Python package with tests, and every number on this page as a file in <code>results/</code>.</p>
+<p class="foot">Data: Retailrocket recommender system dataset (CC BY-NC-SA 4.0). Contact: <a href="mailto:mehmettugsuz@gmail.com">mehmettugsuz@gmail.com</a></p>
+</main>
+<script type="application/json" id="data">{"cohort":["2015-05-04","2015-05-11","2015-05-18","2015-05-25","2015-06-01","2015-06-08","2015-06-15","2015-06-22","2015-06-29","2015-07-06","2015-07-13","2015-07-20","2015-07-27","2015-08-03","2015-08-10","2015-08-17","2015-08-24","2015-08-31"],"size":[70765,76052,77934,72702,72179,66169,69167,67830,67632,83408,80062,87723,72611,66606,63929,64755,64826,61945],"ret":[[0.04711,0.02736,0.02015,0.01608,0.01259,0.01246,0.01105,0.00985,0.00981,0.00887,0.00889,0.00753],[0.04194,0.02041,0.01642,0.01189,0.01089,0.00991,0.00818,0.00907,0.00734,0.00753,0.00559,0.00572],[0.03427,0.01891,0.01264,0.01118,0.00991,0.00831,0.00834,0.00756,0.00731,0.00553,0.00536,0.00488],[0.03326,0.01585,0.0121,0.01034,0.00876,0.00845,0.00757,0.00758,0.00536,0.00525,0.00494,0.00491],[0.03311,0.01753,0.01241,0.00971,0.00942,0.00849,0.0077,0.00646,0.00562,0.00481,0.00502,0.00468],[0.03384,0.01637,0.01162,0.01075,0.00828,0.00793,0.00635,0.00556,0.00447,0.00511,0.00468,0.00382],[0.03283,0.01618,0.01324,0.01008,0.00893,0.00684,0.00646,0.0057,0.00525,0.00506,0.00429,0.00483],[0.03317,0.01673,0.01174,0.01011,0.00749,0.00658,0.00556,0.0055,0.00498,0.00445,0.00515,null],[0.03376,0.01629,0.01245,0.00909,0.00776,0.00654,0.00549,0.00526,0.00461,0.00528,null,null],[0.02712,0.01434,0.00904,0.00724,0.00577,0.00508,0.00514,0.00412,0.00494,null,null,null],[0.02903,0.01274,0.00883,0.00667,0.00617,0.00566,0.00473,0.00498,null,null,null,null],[0.03144,0.01231,0.00871,0.0072,0.00609,0.00512,0.00571,null,null,null,null,null],[0.02564,0.0118,0.0095,0.00799,0.00654,0.00607,null,null,null,null,null,null],[0.02605,0.01266,0.00922,0.00761,0.00827,null,null,null,null,null,null,null],[0.02944,0.01342,0.0084,0.00837,null,null,null,null,null,null,null,null],[0.02919,0.01373,0.01086,null,null,null,null,null,null,null,null,null],[0.02754,0.01411,null,null,null,null,null,null,null,null,null,null],[0.03048,null,null,null,null,null,null,null,null,null,null,null]],"act":[[3334,1936,1426,1138,891,882,782,697,694,628,629,533],[3190,1552,1249,904,828,754,622,690,558,573,425,435],[2671,1474,985,871,772,648,650,589,570,431,418,380],[2418,1152,880,752,637,614,550,551,390,382,359,357],[2390,1265,896,701,680,613,556,466,406,347,362,338],[2239,1083,769,711,548,525,420,368,296,338,310,253],[2271,1119,916,697,618,473,447,394,363,350,297,334],[2250,1135,796,686,508,446,377,373,338,302,349,null],[2283,1102,842,615,525,442,371,356,312,357,null,null],[2262,1196,754,604,481,424,429,344,412,null,null,null],[2324,1020,707,534,494,453,379,399,null,null,null,null],[2758,1080,764,632,534,449,501,null,null,null,null,null],[1862,857,690,580,475,441,null,null,null,null,null,null],[1735,843,614,507,551,null,null,null,null,null,null,null],[1882,858,537,535,null,null,null,null,null,null,null,null],[1890,889,703,null,null,null,null,null,null,null,null,null],[1785,915,null,null,null,null,null,null,null,null,null,null],[1888,null,null,null,null,null,null,null,null,null,null,null]],"cap":[1286,1000,500,300,200,150,100,75,50,40,33,25,20,15,12,10,8,6,5,4,3],"lift":[0.04381,0.04082,0.0304,0.02404,0.02019,0.01843,0.01672,0.01577,0.01447,0.01378,0.01321,0.01238,0.01169,0.01078,0.01005,0.00944,0.00869,0.00771,0.00708,0.00629,0.00523],"above":[0,6,12,24,30,31,47,71,148,208,285,490,737,1264,1898,2645,3854,6213,8406,12176,18954],"cut":[0.0,0.0018,0.0101,0.0171,0.0225,0.0255,0.0294,0.0322,0.0373,0.0409,0.0444,0.0505,0.0569,0.0672,0.0773,0.0871,0.1013,0.1236,0.1406,0.1652,0.2035],"funnel":[{"step":"session","n":1761675,"from_start":1.0},{"step":"product view","n":1755781,"from_start":0.9966543204620604},{"step":"add to cart","n":35832,"from_start":0.0203397334922729},{"step":"purchase","n":10495,"from_start":0.0059573984985879}]}</script>
+<script src="lib.js"></script>
+<script>
+const D=JSON.parse(document.getElementById("data").textContent),pc=(v,d)=>(100*v).toFixed(d===undefined?1:d)+"%";
+const mon=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],nice=s=>+s.slice(8,10)+" "+mon[+s.slice(5,7)-1];
+// funnel
+(function(){const host=document.getElementById("fn"),W=880,rowH=44,H=D.funnel.length*rowH+8,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Session funnel"},host);
+  const x0=150,x1=W-170;D.funnel.forEach((s,i)=>{const y=6+i*rowH,wd=Math.max(3,(x1-x0)*s.from_start);
+    el("text",{class:"lab2",x:x0-12,y:y+21,"text-anchor":"end"},svg).textContent=s.step;
+    const b=el("rect",{class:"fbar",x:x0,y:y,width:wd,height:rowH-14,rx:4},svg);el("title",{},b).textContent=`${s.step}: ${s.n.toLocaleString()} sessions, ${pc(s.from_start,2)} of all sessions`;
+    el("text",{class:"lab",x:x0+wd+10,y:y+21},svg).textContent=pc(s.from_start,i>1?2:1)+"  ·  "+s.n.toLocaleString()})})();
+// cohorts
+(function(){
+  const host=document.getElementById("c1"),A=document.getElementById("c1a"),B=document.getElementById("c1b"),head=document.getElementById("c1h"),n=D.cohort.length,K=12;
+  const W=480,H=360,ml=64,mt=8,mb=34,cw=(W-ml-8)/K,ch=(H-mt-mb)/n,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Retention by weekly cohort"},A);
+  const ramp=["#cde2fb","#9ac4f6","#5ba0ee","#257de0","#1757ac","#0f3a75"],col=v=>ramp[Math.min(5,Math.floor(Math.min(v,.0499)/.05*6))];
+  for(let k=1;k<=K;k++)el("text",{class:"tick","text-anchor":"middle",x:ml+(k-.5)*cw,y:H-mb+15},svg).textContent=k;
+  el("text",{class:"tick","text-anchor":"middle",x:ml+K*cw/2,y:H-4},svg).textContent="weeks after the first visit";
+  const cells=[];D.cohort.forEach((s,i)=>{if(i%3===0)el("text",{class:"tick","text-anchor":"end",x:ml-8,y:mt+(i+.5)*ch+4},svg).textContent=nice(s);
+    for(let k=1;k<=K;k++){const v=D.ret[i][k-1];if(v===null)continue;const c=el("rect",{x:ml+(k-1)*cw+1,y:mt+i*ch+1,width:cw-2,height:ch-2,rx:2},svg);
+      el("title",{},c).textContent=`First visit in the week of ${nice(s)}: ${pc(v,2)} active ${k} week${k>1?"s":""} later (${D.act[i][k-1].toLocaleString()} of ${D.size[i].toLocaleString()})`;cells.push({i,k,v,c})}});
+  const b=frame(B,{w:400,h:360,x:[.5,K+.5],y:[0,.05],yt:[0,.01,.02,.03,.04,.05],yf:v=>pc(v,0),xt:[1,2,3,4,5,6,7,8,9,10,11,12],xl:"weeks after the first visit",label:"Average retention over the cohorts seen so far"});
+  const ln=el("path",{class:"main"},b.svg),ds=dots(b.svg,K,"dot"),lb=el("text",{class:"lab"},b.svg);
+  player(host,n-1,f=>{const t=f+1;cells.forEach(o=>{o.c.setAttribute("fill",o.i+o.k<=t?col(o.v):"transparent")});
+    const ks=[],ys=[];for(let k=1;k<=K;k++){let a=0,s=0;for(let i=0;i<n;i++)if(D.ret[i][k-1]!==null&&i+k<=t){a+=D.act[i][k-1];s+=D.size[i]}if(s){ks.push(k);ys.push(a/s)}}
+    ln.setAttribute("d",path(ks,ys,b.x,b.y));ds.forEach((c,j)=>{if(j<ks.length){c.style.display="";c.setAttribute("cx",b.x(ks[j]));c.setAttribute("cy",b.y(ys[j]));c.firstChild.textContent=`Week ${ks[j]}: ${pc(ys[j],2)} active`}else c.style.display="none"});
+    lb.setAttribute("x",b.x(1)+10);lb.setAttribute("y",b.y(ys[0])-6);lb.textContent=pc(ys[0]);
+    head.textContent=`Data through the week of ${nice(D.cohort[t])}: ${t} cohorts, ${D.size.slice(0,t).reduce((a,v)=>a+v,0).toLocaleString()} visitors`;
+    return "week of "+nice(D.cohort[t])},{fps:3,aria:"calendar week",start:n-2});
+})();
+// capping
+(function(){
+  const host=document.getElementById("c2"),A=document.getElementById("c2a"),big=document.getElementById("c2r"),t1=document.getElementById("c2t"),t2=document.getElementById("c2c"),N=D.cap.length;
+  const lx=v=>-Math.log(v),a=frame(A,{w:560,h:320,x:[lx(1500),lx(2.6)],y:[0,.048],yt:[0,.01,.02,.03,.04],yf:v=>pc(v,0),xt:[1000,300,100,33,10,3].map(v=>({v:lx(v),t:v.toLocaleString()})),xl:"cap on views per visitor (to the right is a tighter cap)",yl:"smallest detectable lift",label:"Smallest detectable lift by cap"});
+  const X=D.cap.map(lx);el("path",{class:"med",d:path(X,D.lift,a.x,a.y)},a.svg);
+  el("line",{class:"ref",x1:a.x(lx(33)),x2:a.x(lx(33)),y1:a.m.t,y2:a.H-a.m.b},a.svg);el("text",{class:"note",x:a.x(lx(33))+6,y:a.m.t+12},a.svg).textContent="cap used in the project";
+  const ln=el("path",{class:"main"},a.svg),ds=dots(a.svg,N,"dot");ds.forEach((c,i)=>{c.setAttribute("cx",a.x(X[i]));c.setAttribute("cy",a.y(D.lift[i]));c.setAttribute("r",3.5);c.firstChild.textContent=(i?`Cap at ${D.cap[i].toLocaleString()}`:"No cap")+`: detectable lift ${pc(D.lift[i],2)}, ${D.above[i].toLocaleString()} visitors capped, ${pc(D.cut[i])} of views cut`});
+  const cur=el("circle",{r:7,class:"dot"},a.svg),i33=D.cap.indexOf(33);
+  player(host,N,i=>{ln.setAttribute("d",path(X.slice(0,i+1),D.lift.slice(0,i+1),a.x,a.y));cur.setAttribute("cx",a.x(X[i]));cur.setAttribute("cy",a.y(D.lift[i]));
+    big.textContent=pc(D.lift[i]);t1.textContent=i?`cap at ${D.cap[i].toLocaleString()} views`:"no cap";
+    t2.textContent=i?`${D.above[i].toLocaleString()} visitors are capped, ${pc(D.cut[i])} of all views are cut`:"every view counts";
+    return i?"cap "+D.cap[i].toLocaleString():"no cap"},{fps:4,aria:"cap",start:i33,pause:i=>i===i33,holdFrames:8});
+})();
+</script>
+</body></html>

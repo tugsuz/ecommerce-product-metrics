@@ -8,6 +8,10 @@ purchase by 1.4 million visitors over 4.5 months in 2015. It has three event typ
 a visitor id, an item id and a timestamp. Nothing else: no sessions, no metrics,
 no experiments. Everything below is built from that log.
 
+**Project page with moving figures: <https://tugsuz.github.io/ecommerce-product-metrics/>**
+
+![Retention cohorts filling in week by week: about 3 percent of new visitors return the week after their first visit](figures/cohorts.gif)
+
 ## Results
 
 **Funnel.** Of 1.76 million sessions, 2.0% reach an add to cart and 0.6% end in a
@@ -68,6 +72,9 @@ Three things follow.
 2. Capping matters more than covariate adjustment here. The top 0.1% of visitors
    make 6.4% of all views. A few accounts have thousands of events. Capping views at
    the 99.9% quantile (33 views) cuts the smallest detectable lift from 4.4% to 1.3%.
+
+   ![The smallest detectable lift falls from 4.4 to 1.3 percent as the cap on views per visitor is tightened to 33](figures/capping.gif)
+
 3. Adjusting for pre-period views (CUPED) helps only where there is a pre-period.
    On the capped metric it removes 23% of the variance among returning visitors,
    but only 4.4% of visitors in the test were seen before, so across all visitors
@@ -93,6 +100,8 @@ dashboard that reads the BigQuery tables: [E-Commerce Product Metrics](https://d
 | `sql/experiment_units.sql` | One row per visitor for the A/A test, with a hash-based split |
 | `shopmetrics/experiment.py` | Welch test, sample ratio check, CUPED adjustment, detectable lift, split simulation |
 | `run_all.py` | Runs everything and writes `results/` |
+| `moving_figures.py` | Draws the two moving figures from `results/` |
+| `docs/` | The project page; `docs/build_page.py` rebuilds it from `results/` |
 | `bigquery/build.sql` | The same pipeline in GoogleSQL, run on BigQuery; it reproduces the event, session, funnel and week counts above |
 | `tests/` | 11 tests on small hand-made logs with known answers |
 

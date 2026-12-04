@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from shopmetrics import build, experiment
 
@@ -105,6 +106,13 @@ def main(path):
     cap = float(np.quantile(y, CAP_QUANTILE))
     top = np.sort(y)[-max(1, int(round(y.size * (1 - CAP_QUANTILE)))):].sum() / y.sum()
     yc, xc = np.minimum(y, cap), np.minimum(x, cap)
+    # The same calculation at other caps, for the moving figure and the project page:
+    # what a test of this size can detect when views above the cap count as the cap.
+    caps = sorted(set([3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 33, 40, 50, 75, 100, 150, 200, 300, 500, 1000, int(cap), int(y.max())]))
+    pd.DataFrame([{"cap": c, "visitors_above_cap": int((y > c).sum()), "share_of_views_cut": 1 - np.minimum(y, c).sum() / y.sum(),
+                   "mean": np.minimum(y, c).mean(), "sd": np.minimum(y, c).std(ddof=1),
+                   "detectable_lift": experiment.mde(np.minimum(y, c).std(ddof=1), y.size / 2) / np.minimum(y, c).mean()}
+                  for c in caps]).to_csv(RESULTS / "capping_curve.csv", index=False, float_format="%.5f")
     d_raw, se_raw, p_raw = experiment.welch(yc, in_b)
     d_adj, se_adj, p_adj = experiment.welch(experiment.cuped_adjust(yc, xc)[0], in_b)
     out += [

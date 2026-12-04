@@ -120,3 +120,7 @@ same columns, and `python run_all.py data/events_synthetic.csv` runs on it.
 - The A/A test uses a fixed sample. It says nothing about a test that is checked
   many times while it runs.
 - The data is not in this repository. Retailrocket publishes it under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). This project is non-commercial and reports only aggregate results.
+
+## License
+
+Code: MIT, see `LICENSE`. The data keeps the licence of its source.

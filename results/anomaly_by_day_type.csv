@@ -1,0 +1,5 @@
+period,day_type,sessions_per_day,visitors_per_day
+before,weekday,13408.75,12497.85
+peak,weekday,15131.8,14173.533333333333
+before,weekend,9544.875,8957.875
+peak,weekend,14673.0,13813.166666666666

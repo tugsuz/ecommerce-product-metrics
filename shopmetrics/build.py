@@ -4,7 +4,7 @@ from pathlib import Path
 import duckdb
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql"
-ORDER = ["events", "sessions", "funnel", "weekly_metrics", "retention"]
+ORDER = ["events", "sessions", "funnel", "weekly_metrics", "alert", "retention"]
 
 
 def run_sql(con, name, params=None):

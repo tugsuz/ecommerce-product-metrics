@@ -4,7 +4,7 @@
 the DuckDB version: 2,755,641 events, 1,761,675 sessions, 10,495 funnel purchases and
 19 complete weeks. It builds the same tables as the DuckDB
 version (`events`, `session_events`, `sessions`, `funnel`, `weekly_metrics`,
-`retention`) and ends with a check query whose expected values are in the comments.
+`retention`, `weekly_alert`) and ends with a check query whose expected values are in the comments.
 
 ## Run it (free BigQuery sandbox, no billing account)
 
@@ -32,3 +32,5 @@ dashboard tool. In Looker Studio, add each as a BigQuery data source and build:
 - a bar chart of `sessions` by `step` from `funnel`, sorted by `step_no`
 - a pivot table of `retention` with `cohort_week` in rows and `week_no` in columns,
   with a control for `bought_in_first_week`
+- a table of `weekly_alert` with `week`, `active_visitors`, `change_from_baseline` and
+  `status`, sorted by `week` descending, with a red background rule for `status = ALERT`

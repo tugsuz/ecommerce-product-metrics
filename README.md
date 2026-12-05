@@ -83,6 +83,27 @@ Three things follow.
    with them directly. On a product with mostly new traffic, the adjustment buys
    little.
 
+## Metric anomaly: root cause
+
+A weekly alert (`sql/alert.sql`) compares active visitors with the average of the four complete weeks before. It fires in the week of 6 July 2015, when visitors are 23% above that average, and visitors stay high for three weeks. In the same weeks session conversion drops. A team would ask two things: where did the visitors come from, and is the conversion drop a problem? `anomaly.py` answers in six steps, each one a query in `sql/anomaly.sql`.
+
+| Step | Question | What the data says |
+|---|---|---|
+| 1 | How big is it? | 93,121 active visitors per week against 75,484 before, 23% more. |
+| 2 | New or returning visitors? | New. Visitors seen for the first time that week rise from 68,222 to 84,256 per week. That is 91% of the gain. Visitors seen in an earlier week go from 7,262 to 8,865. |
+| 3 | Which days and hours? | Weekend days gain 54%, weekdays 13%. The six quietest hours of the day (7:00 to 13:00 UTC) gain 59%, the other hours 20%. |
+| 4 | A few products? | No. The 100 products with the largest gain explain 13% of the extra sessions. The gain is spread over 93,509 products. |
+| 5 | Did they buy? | Little. Orders go from 925 to 986 per week (7%). Among new visitors' sessions, 80% are a single product view (78% before), and their conversion is 0.60% against 0.74% before. |
+| 6 | What happened to the conversion rate? | Session conversion falls from 0.86% to 0.73%. Orders did not fall. The rate fell because the number of sessions grew. |
+
+**Finding.** The extra visitors were new, came at night and on weekends, landed on products all over the catalog, mostly looked at one product and left. That is the pattern of traffic sent from outside (a campaign, a referral, or automated visits), not of more demand for some products. The log has no traffic source field, so it cannot say which of the three. The conversion drop is not a product problem: orders rose a little, and the rate fell only because sessions grew faster.
+
+**What a team should do with this.** Read conversion next to orders, never alone. When the visitor alert fires, split by new and returning visitors first, because that one cut explained 91% of the gain here. If the traffic was bought, 7% more orders for 23% more visitors is the number to hold against its cost.
+
+**A limit of the alert.** The average of the four weeks before goes up after a peak. So the alert also fires in two August weeks that are normal weeks measured against an inflated baseline. A baseline that leaves out alert weeks would avoid this.
+
+![Daily visitors with weekend days marked, and sessions by hour of the day before and during the peak](figures/anomaly.png)
+
 ## Dashboard
 
 The weekly metrics, the funnel and the retention cohorts are on a public Looker Studio
@@ -96,6 +117,8 @@ dashboard that reads the BigQuery tables: [E-Commerce Product Metrics](https://d
 | `sql/sessions.sql` | Builds sessions with a 30 minute gap rule (window functions) |
 | `sql/funnel.sql` | Ordered session funnel, and counts of sessions that do not fit it |
 | `sql/weekly_metrics.sql` | Weekly active visitors, conversion, cart rate, items per order; flags partial weeks |
+| `sql/alert.sql` | Weekly alert on active visitors against the four weeks before |
+| `sql/anomaly.sql`, `anomaly.py` | Root cause of the July visitor peak, cut by visitor type, day, hour and product |
 | `sql/retention.sql` | Weekly retention cohorts by first-visit week, pooled into one curve per segment |
 | `sql/experiment_units.sql` | One row per visitor for the A/A test, with a hash-based split |
 | `shopmetrics/experiment.py` | Welch test, sample ratio check, CUPED adjustment, detectable lift, split simulation |
@@ -103,7 +126,7 @@ dashboard that reads the BigQuery tables: [E-Commerce Product Metrics](https://d
 | `moving_figures.py` | Draws the two moving figures from `results/` |
 | `docs/` | The project page; `docs/build_page.py` rebuilds it from `results/` |
 | `bigquery/build.sql` | The same pipeline in GoogleSQL, run on BigQuery; it reproduces the event, session, funnel and week counts above |
-| `tests/` | 11 tests on small hand-made logs with known answers |
+| `tests/` | 14 tests on small hand-made logs with known answers |
 
 ## Run it
 
@@ -111,6 +134,7 @@ dashboard that reads the BigQuery tables: [E-Commerce Product Metrics](https://d
 pip install -r requirements.txt
 # download events.csv from https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset into data/
 python run_all.py data/events.csv
+python anomaly.py data/events.csv
 pytest
 ```
 

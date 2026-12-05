@@ -113,6 +113,7 @@ html = f'''<!DOCTYPE html>
 <h2>How it is built</h2>
 <ul>
 <li>Six SQL files with window functions build the tables: sessions, funnel, weekly metrics, retention cohorts and the experiment units.</li>
+<li>A weekly alert on active visitors fires in July 2015. The <a href="https://github.com/tugsuz/ecommerce-product-metrics#metric-anomaly-root-cause">root cause check</a> shows that the extra visitors were new, came at night and on weekends, and bought little.</li>
 <li>The same SQL runs in DuckDB and in BigQuery, with identical row counts. The <a href="{DASH}">dashboard</a> reads the BigQuery tables.</li>
 <li>In 2,000 random A/A splits the test rejects at close to its 5 percent level, so the test itself can be trusted.</li>
 </ul>

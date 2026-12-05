@@ -129,9 +129,34 @@ SELECT a.cohort_week, a.bought_in_first_week, a.week_no, c.cohort_size, a.active
 FROM activity AS a
 JOIN cohorts AS c ON a.cohort_week = c.cohort_week AND a.bought_in_first_week = c.bought_in_first_week;
 
--- 6. Check: these numbers should match the README of the DuckDB version.
+-- 6. Weekly alert on active visitors: more than 15 percent above or below the average of the
+-- four complete weeks before. For a scorecard or a table on the dashboard.
+CREATE OR REPLACE TABLE shop.weekly_alert AS
+WITH complete_weeks AS (
+  SELECT week, active_visitors, orders, session_conversion
+  FROM shop.weekly_metrics
+  WHERE complete
+),
+with_baseline AS (
+  SELECT *,
+    AVG(active_visitors) OVER (ORDER BY week ROWS BETWEEN 4 PRECEDING AND 1 PRECEDING) AS baseline_visitors,
+    COUNT(*) OVER (ORDER BY week ROWS BETWEEN 4 PRECEDING AND 1 PRECEDING) AS baseline_weeks
+  FROM complete_weeks
+)
+SELECT week,
+  active_visitors,
+  baseline_visitors,
+  SAFE_DIVIDE(active_visitors, baseline_visitors) - 1 AS change_from_baseline,
+  (baseline_weeks = 4 AND ABS(SAFE_DIVIDE(active_visitors, baseline_visitors) - 1) > 0.15) AS alert,
+  IF(baseline_weeks = 4 AND ABS(SAFE_DIVIDE(active_visitors, baseline_visitors) - 1) > 0.15, 'ALERT', 'ok') AS status,
+  orders,
+  session_conversion
+FROM with_baseline;
+
+-- 7. Check: these numbers should match the README of the DuckDB version.
 SELECT
   (SELECT COUNT(*) FROM shop.events) AS events,                                    -- 2,755,641
   (SELECT COUNT(*) FROM shop.sessions) AS sessions,                                -- 1,761,675
   (SELECT sessions FROM shop.funnel WHERE step_no = 4) AS funnel_purchases,        -- 10,495
-  (SELECT COUNTIF(complete) FROM shop.weekly_metrics) AS complete_weeks;           -- 19
+  (SELECT COUNTIF(complete) FROM shop.weekly_metrics) AS complete_weeks,           -- 19
+  (SELECT COUNTIF(alert) FROM shop.weekly_alert) AS alert_weeks;                   -- 4

@@ -92,3 +92,46 @@ def test_experiment_units(con):
         "SELECT visitor_id, y_views, x_views, seen_before FROM experiment_units ORDER BY 1"
     ).fetchall()
     assert rows == [(2, 1, 2, 1), (4, 1, 0, 0)]
+
+
+def test_weekly_alert_needs_four_weeks_and_fires_on_a_jump():
+    rows = []
+    visitor = 1000
+    # six complete weeks plus padding; week 6 has three times the visitors
+    for week, n in enumerate([20, 20, 20, 20, 20, 60, 5]):
+        for k in range(n):
+            visitor += 1
+            rows.append((MON + week * 7 * DAY + k * MIN, visitor, "view", 10, None))
+    rows.append((MON - 7 * DAY, 1, "view", 10, None))          # so that the first week is complete
+    rows.append((MON + 7 * 7 * DAY + DAY, 2, "view", 10, None))  # so that the last full week is complete
+    c = make_con(rows)
+    alert = c.execute("SELECT active_visitors, baseline_visitors, alert FROM weekly_alert ORDER BY week").fetchall()
+    by_visitors = {a: (b, flag) for a, b, flag in alert}
+    assert by_visitors[60] == (20.0, True)
+    assert sum(flag for _, _, flag in alert[:4]) == 0      # fewer than four weeks of history
+
+
+def test_anomaly_split_marks_new_and_returning_visitors():
+    rows = [
+        (MON, 1, "view", 10, None),                 # visitor 1, first week
+        (MON + 7 * DAY, 1, "view", 11, None),       # visitor 1 again, second week
+        (MON + 7 * DAY, 2, "view", 12, None),       # visitor 2, new in the second week
+        (MON + 12 * DAY, 2, "view", 12, None),      # a Saturday
+    ]
+    c = make_con(rows)
+    build.run_sql(c, "anomaly", {"base_start": "2015-05-04", "base_end": "2015-05-10",
+                                 "peak_start": "2015-05-11", "peak_end": "2015-05-17"})
+    got = dict(c.execute("SELECT visitor_type, COUNT(*) FROM anomaly_sessions WHERE period = 'peak' GROUP BY 1").fetchall())
+    assert got == {"seen in an earlier week": 1, "new this week": 2}
+    assert c.execute("SELECT COUNT(*) FROM anomaly_sessions WHERE day_type = 'weekend'").fetchone()[0] == 1
+
+
+def test_find_peak_returns_the_run_of_high_weeks():
+    import pandas as pd
+    from anomaly import find_peak
+    weeks = pd.date_range("2015-05-04", periods=8, freq="7D")
+    alerts = pd.DataFrame({"week": weeks, "active_visitors": [100, 100, 100, 100, 130, 125, 100, 100],
+                           "baseline_visitors": [None, 100, 100, 100, 100, 107.5, 113.75, 113.75],
+                           "change_from_baseline": [None, 0, 0, 0, 0.30, 0.16, -0.12, -0.12],
+                           "alert": [False, False, False, False, True, True, False, False]})
+    assert find_peak(alerts) == (weeks[0], weeks[4], weeks[5])
